@@ -1,0 +1,25 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG NODE_ARCHIVE_SHA256
+ARG MANAGER_ARCHIVE_SHA256
+ARG NODE_VERSION
+ARG MANAGER_VERSION
+ARG MANAGER_NAME
+ARG TOOLCHAIN_SPEC_HASH
+# 명시적 실행 계정: GitLab docker executor 의 checkout(root 소유)에 빌드 결과를 써야 하므로 root.
+# 버전 probe 는 factory 가 uid 65534·읽기 전용·capability 없이 따로 실행한다.
+USER 0:0
+COPY node.tar.gz manager.tar.gz /var/tmp/toolchain/
+RUN printf '%s  /var/tmp/toolchain/node.tar.gz\n%s  /var/tmp/toolchain/manager.tar.gz\n' "$NODE_ARCHIVE_SHA256" "$MANAGER_ARCHIVE_SHA256" | sha256sum -c - \
+    && mkdir -p /opt/node /opt/manager \
+    && tar -xzf /var/tmp/toolchain/node.tar.gz -C /opt/node --strip-components=1 --no-same-owner \
+    && tar -xzf /var/tmp/toolchain/manager.tar.gz -C /opt/manager --strip-components=1 --no-same-owner \
+    && rm -f /opt/node/bin/corepack && rm -rf /opt/node/lib/node_modules/corepack \
+    && case "$MANAGER_NAME" in npm) ln -s /opt/manager/bin/npm-cli.js /usr/local/bin/npm; ln -s /opt/manager/bin/npx-cli.js /usr/local/bin/npx ;; yarn) ln -s /opt/manager/bin/yarn.js /usr/local/bin/yarn ;; *) exit 1 ;; esac \
+    && rm -rf /var/tmp/toolchain
+# Corepack 은 위에서 지웠다. 혹시 다른 경로로 들어와도 네트워크 다운로드를 하지 않게 막는다(승인 관리자 재료만 사용).
+ENV PATH=/usr/local/bin:/opt/node/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin \
+    COREPACK_ENABLE_NETWORK=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 COREPACK_ENABLE_AUTO_PIN=0
+RUN test "$(node --version)" = "v$NODE_VERSION" && test "$("$MANAGER_NAME" --version)" = "$MANAGER_VERSION" && test ! -e /opt/node/bin/corepack
+LABEL deploy.toolchain.spec-hash=$TOOLCHAIN_SPEC_HASH
+WORKDIR /workspace

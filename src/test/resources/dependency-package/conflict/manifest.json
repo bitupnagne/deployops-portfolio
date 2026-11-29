@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "format": "maven2",
+  "collectorVersion": "1.0.0",
+  "manifestHash": "4bfb52178ec4765bb936a6dedf276f37ab1ee99b75a9fd12befd437d070e2b80",
+  "reportHash": "c79467911a771678b99934a2b4f7cfe271d115ea82e44f5bfe99b174228579df",
+  "status": "COMPLETE",
+  "createdAt": "2026-11-21T10:06:39+00:00",
+  "sources": [
+    {
+      "label": "maven[0]",
+      "kind": "maven",
+      "layout": "maven-local-repository"
+    }
+  ],
+  "limits": {
+    "maxFiles": 20000,
+    "maxTotalBytes": 10737418240,
+    "maxFileBytes": 2147483648
+  },
+  "counts": {
+    "files": 2,
+    "bytes": 2384,
+    "missingMetadata": 0,
+    "omissions": 0,
+    "blockingOmissions": 0,
+    "omissionsByReason": {},
+    "omissionsTruncated": false,
+    "unresolvedReferences": 1,
+    "unresolvedReferencesTruncated": false
+  },
+  "inventory": [
+    {
+      "path": "com/acme/lib-a/1.0.0/lib-a-1.0.0.jar",
+      "size": 2069,
+      "sha256": "df9eba9047cdfad43bac6ae0bd1db7f5b045ae2196ec6c41f5e83ed443504c15",
+      "coordinates": {
+        "groupId": "com.acme",
+        "artifactId": "lib-a",
+        "version": "1.0.0",
+        "classifier": "",
+        "extension": "jar"
+      },
+      "role": "ARTIFACT",
+      "origins": [
+        "maven"
+      ]
+    },
+    {
+      "path": "com/acme/lib-a/1.0.0/lib-a-1.0.0.pom",
+      "size": 315,
+      "sha256": "524e649dbec3d6e4b609df5f29cf39d0c13c8e5cb19dbc8e9393b09cbf5b3b84",
+      "coordinates": {
+        "groupId": "com.acme",
+        "artifactId": "lib-a",
+        "version": "1.0.0",
+        "classifier": "",
+        "extension": "pom"
+      },
+      "role": "POM",
+      "origins": [
+        "maven"
+      ]
+    }
+  ],
+  "missingMetadata": [],
+  "omissions": [],
+  "unresolvedReferences": [
+    {
+      "kind": "PARENT_POM",
+      "from": "com/acme/lib-a/1.0.0/lib-a-1.0.0.pom",
+      "target": "com.acme:parent:1.0.0",
+      "detail": ""
+    }
+  ],
+  "warnings": []
+}

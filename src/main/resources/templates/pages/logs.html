@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="content">
+  <div class="page-header"><div><h1 class="page-title">로그 조회</h1>
+    <p class="page-desc">WEB·WAS 에이전트가 중앙으로 보낸 컨테이너·Nginx 로그를 기간과 검색어로 찾습니다. 시각은 모두 한국 시각(KST)입니다.</p></div></div>
+
+  <section class="section-card logs-page" id="logs-page" aria-label="중앙 로그 조회" th:attr="data-project-id=${logProjectId}"
+           th:data-prefill-server="${logPrefill?.get('serverId')}" th:data-prefill-source="${logPrefill?.get('source')}"
+           th:data-prefill-environment="${logPrefill?.get('environment')}" th:data-prefill-from="${logPrefill?.get('from')}"
+           th:data-prefill-to="${logPrefill?.get('to')}" th:data-prefill-q="${logPrefill?.get('q')}">
+    <div class="logs-filters">
+      <div class="form-group">
+        <label class="form-label" for="logs-project">프로젝트</label>
+        <select class="form-select" id="logs-project"><option value="">전체(운영자)</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="logs-environment">환경</label>
+        <select class="form-select" id="logs-environment">
+          <option value="">전체</option><option value="TEST">TEST</option><option value="PROD">PROD</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="logs-server">서버</label>
+        <select class="form-select" id="logs-server"><option value="">전체</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="logs-source">소스</label>
+        <select class="form-select" id="logs-source">
+          <option value="CONTAINER">컨테이너</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="logs-container">컨테이너</label>
+        <select class="form-select" id="logs-container"><option value="">전체</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="logs-from">시작(KST)</label>
+        <input class="form-input" type="datetime-local" id="logs-from">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="logs-to">끝(KST)</label>
+        <input class="form-input" type="datetime-local" id="logs-to">
+      </div>
+      <div class="form-group logs-query">
+        <label class="form-label" for="logs-q">검색어(부분 문자열)</label>
+        <input class="form-input" id="logs-q" maxlength="200" placeholder="예: ERROR, 주문번호">
+      </div>
+      <label class="toggle-field"><input type="checkbox" id="logs-ignore-case" checked hidden><span class="toggle-track"><span class="toggle-thumb"></span></span><span class="toggle-text">대소문자 무시</span></label>
+      <div class="logs-actions">
+        <button type="button" class="btn btn-primary sm" id="logs-search">검색</button>
+        <button type="button" class="btn btn-ghost sm" id="logs-download">다운로드(.gz)</button>
+        <button type="button" class="btn btn-ghost sm" id="logs-live" aria-pressed="false">실시간 보기</button>
+      </div>
+    </div>
+    <p class="form-hint">검색은 정규식 없이 부분 문자열만 찾습니다. 한 번에 최대 2,000행, 세그먼트 500개, 30초까지 읽고 넘으면 "일부만 표시"로 알립니다. 다운로드는 200MiB 까지입니다. 검색과 다운로드는 감사 로그에 남습니다.</p>
+    <div id="logs-status" class="logs-status" aria-live="polite"></div>
+    <p class="form-hint" id="logs-message" role="status" aria-live="polite">조건을 고른 뒤 [검색]을 누르세요.</p>
+    <div class="table-scroll logs-table-wrap">
+      <table class="data-table logs-table">
+        <thead><tr><th scope="col">시각(KST)</th><th scope="col">서버</th><th scope="col">컨테이너</th><th scope="col">스트림</th><th scope="col">메시지</th></tr></thead>
+        <tbody id="logs-rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <script th:src="@{/js/logs.js}"></script>
+</th:block>
+</body></html>

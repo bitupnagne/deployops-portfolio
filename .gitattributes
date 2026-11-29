@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.woff2 binary
+*.pdf binary
+src/test/resources/dependency-package/** -text

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="content">
+  <div class="page-header"><div><h1 class="page-title">서버 상태 보드</h1>
+    <p class="page-desc">WEB·WAS 서버의 에이전트가 약 15초마다 보내는 실행 상태입니다. 화면은 5초마다 새로 읽으며 서버에 직접 접속하지 않습니다. 시각은 모두 한국 시각(KST)입니다.</p></div></div>
+  <section class="section-card server-status-board" aria-label="서버 상태 보드">
+    <div class="server-status-filters">
+      <div class="form-group">
+        <label class="form-label" for="server-status-environment">환경</label>
+        <select class="form-select" id="server-status-environment">
+          <option value="">전체</option><option value="TEST">TEST</option><option value="PROD">PROD</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="server-status-role">서버 역할</label>
+        <select class="form-select" id="server-status-role">
+          <option value="">전체</option><option value="WEB">WEB</option><option value="WAS">WAS</option>
+        </select>
+      </div>
+      <label class="toggle-field"><input type="checkbox" id="server-status-auto" checked hidden><span class="toggle-track"><span class="toggle-thumb"></span></span><span class="toggle-text">5초마다 자동 새로고침</span></label>
+      <button type="button" class="btn btn-ghost sm" id="server-status-refresh">지금 새로고침</button>
+    </div>
+    <p class="form-hint" id="server-status-message" role="status" aria-live="polite">서버 상태를 불러오는 중…</p>
+    <p class="form-hint">로그는 [최근 로그]를 누를 때만 100줄을 가져옵니다. 중앙 수집이 정상인 서버는 중앙 저장소에서, 아니면(에이전트 r18 이전·json-file 컨테이너) 서버에서 직접 읽습니다. 프로젝트 조회 권한이 있어야 합니다. 상태 수집은 배포 관리 컨테이너(배포시스템 라벨)만 대상으로 하며 환경 변수와 실행 명령은 수집하지 않습니다.</p>
+    <div id="server-status-list" class="server-status-list" aria-live="off"
+         th:attr="data-agent-admin=${currentUser != null and currentUser.role == 'SUPER_ADMIN'}"></div>
+  </section>
+  <script th:src="@{/js/server-status.js}"></script>
+</th:block>
+</body></html>

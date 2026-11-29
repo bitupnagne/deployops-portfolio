@@ -1,0 +1,18 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG JDK_ARCHIVE_SHA256
+ARG JDK_VERSION
+ARG TOOLCHAIN_SPEC_HASH
+# 명시적 실행 계정: GitLab docker executor 의 checkout(root 소유)에 빌드 결과를 써야 하므로 root.
+# 버전 probe 는 factory 가 uid 65534·읽기 전용·capability 없이 따로 실행한다.
+USER 0:0
+COPY jdk.tar.gz /var/tmp/toolchain/jdk.tar.gz
+RUN printf '%s  /var/tmp/toolchain/jdk.tar.gz\n' "$JDK_ARCHIVE_SHA256" | sha256sum -c - \
+    && mkdir -p /opt/jdk \
+    && tar -xzf /var/tmp/toolchain/jdk.tar.gz -C /opt/jdk --strip-components=1 --no-same-owner \
+    && rm /var/tmp/toolchain/jdk.tar.gz
+ENV JAVA_HOME=/opt/jdk
+ENV PATH=/opt/jdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+RUN java -version && javac -version
+LABEL deploy.toolchain.spec-hash=$TOOLCHAIN_SPEC_HASH
+WORKDIR /workspace

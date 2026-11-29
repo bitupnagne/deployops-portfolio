@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><body>
+<th:block th:fragment="content">
+  <div class="page-header">
+    <div><h1 class="page-title">AI 로그 브리핑</h1>
+      <p class="page-desc">중앙 로그를 주기마다 검토해 찾은 오류를 사건으로 묶고, AI(또는 규칙)가 장애·오류·일시 오류·무시로 판정한 결과입니다. 시각은 모두 한국 시각(KST)입니다.</p></div>
+    <div class="page-actions"><button type="button" class="btn btn-ghost sm" id="lb-refresh">새로 고침</button></div>
+  </div>
+
+  <section class="section-card lb-page" id="lb-page" aria-label="AI 로그 브리핑" th:attr="data-verdict=${briefingVerdict}">
+    <div class="lb-status" id="lb-status" role="status" aria-live="polite">감시 상태를 불러오는 중…</div>
+
+    <div class="lb-tabs" role="tablist" aria-label="판정별 보기">
+      <button type="button" class="lb-tab active" role="tab" aria-selected="true" data-verdict="">전체 <span class="lb-tab-count" data-count="ALL">0</span></button>
+      <button type="button" class="lb-tab" role="tab" aria-selected="false" data-verdict="OUTAGE">장애 <span class="lb-tab-count" data-count="OUTAGE">0</span></button>
+      <button type="button" class="lb-tab" role="tab" aria-selected="false" data-verdict="ERROR">오류 <span class="lb-tab-count" data-count="ERROR">0</span></button>
+      <button type="button" class="lb-tab" role="tab" aria-selected="false" data-verdict="TRANSIENT">일시 오류 <span class="lb-tab-count" data-count="TRANSIENT">0</span></button>
+      <button type="button" class="lb-tab" role="tab" aria-selected="false" data-verdict="IGNORE">무시 <span class="lb-tab-count" data-count="IGNORE">0</span></button>
+    </div>
+
+    <div class="lb-filters">
+      <div class="form-group">
+        <label class="form-label" for="lb-project">프로젝트</label>
+        <select class="form-select" id="lb-project"><option value="">전체</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="lb-environment">환경</label>
+        <select class="form-select" id="lb-environment">
+          <option value="">전체</option><option value="PROD">PROD</option><option value="TEST">TEST</option><option value="DEV">DEV</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="lb-range">기간(마지막 발생)</label>
+        <select class="form-select" id="lb-range">
+          <option value="1h">최근 1시간</option><option value="24h" selected>최근 24시간</option><option value="7d">최근 7일</option>
+          <option value="30d">최근 30일</option><option value="all">보관 기간 전체</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="lb-state">처리 상태</label>
+        <select class="form-select" id="lb-state">
+          <option value="">전체</option><option value="NEW">새 사건</option><option value="ACK">확인함</option><option value="RESOLVED">해결됨</option>
+        </select>
+      </div>
+    </div>
+    <p class="form-hint" id="lb-message" role="status" aria-live="polite">불러오는 중…</p>
+    <ul class="lb-list" id="lb-list" aria-label="사건 목록"></ul>
+    <div class="lb-more-row"><button type="button" class="btn btn-ghost sm" id="lb-more" hidden>더 보기</button></div>
+  </section>
+
+  <section class="section-card lb-settings" id="lb-settings" aria-label="AI 로그 감시 설정" sec:authorize="hasRole('SUPER_ADMIN')">
+    <details id="lb-settings-fold">
+      <summary>감시 설정 (최고 관리자)</summary>
+      <p class="form-hint">감시를 켜면 주기마다 모든 프로젝트의 중앙 로그에서 새로 들어온 줄만 읽습니다. AI 판단은 이 화면의 "AI 판단 켜기"와 [시스템 &gt; AI 설정]의 "AI 사용"이 모두 켜져 있어야 합니다. 둘 중 하나라도 꺼져 있으면 규칙 판정만 합니다. 바꾼 내용은 감사 로그에 남습니다.</p>
+      <div class="lb-toggles">
+        <label class="toggle-field"><input type="checkbox" id="lb-set-enabled" hidden><span class="toggle-track"><span class="toggle-thumb"></span></span><span class="toggle-text">감시 켜기</span></label>
+        <label class="toggle-field"><input type="checkbox" id="lb-set-ai" hidden><span class="toggle-track"><span class="toggle-thumb"></span></span><span class="toggle-text">AI 판단 켜기</span></label>
+      </div>
+      <div class="lb-numbers" id="lb-set-numbers"></div>
+      <div class="lb-numbers">
+        <div class="form-group">
+          <label class="form-label" for="lb-set-retention">사건 보관 일수(비우면 로그 보관 일수)</label>
+          <input class="form-input" id="lb-set-retention" type="number" min="7" max="3650" step="1" placeholder="로그 보관과 같게">
+        </div>
+      </div>
+      <div class="lb-patterns">
+        <div class="form-group">
+          <label class="form-label" for="lb-set-include">추가 후보 패턴(전체 프로젝트, 한 줄에 정규식 하나, 20개까지)</label>
+          <textarea class="form-input mono" id="lb-set-include" rows="4" placeholder="예: 결제 승인 실패"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lb-set-exclude">제외 패턴(전체 프로젝트, 이 글이 든 후보는 버림)</label>
+          <textarea class="form-input mono" id="lb-set-exclude" rows="4" placeholder="예: ClientAbortException"></textarea>
+        </div>
+      </div>
+      <div class="lb-setting-actions">
+        <button type="button" class="btn btn-primary sm" id="lb-set-save">설정 저장</button>
+        <button type="button" class="btn btn-ghost sm" id="lb-run-now">지금 한 번 실행</button>
+        <span class="form-hint" id="lb-set-message" role="status" aria-live="polite"></span>
+      </div>
+
+      <h4 class="lb-subtitle">프로젝트별 패턴</h4>
+      <div class="lb-numbers">
+        <div class="form-group">
+          <label class="form-label" for="lb-rule-project">프로젝트</label>
+          <select class="form-select" id="lb-rule-project"><option value="">프로젝트 선택</option></select>
+        </div>
+      </div>
+      <div class="lb-patterns">
+        <div class="form-group">
+          <label class="form-label" for="lb-rule-include">이 프로젝트에만 더할 후보 패턴</label>
+          <textarea class="form-input mono" id="lb-rule-include" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lb-rule-exclude">이 프로젝트에서만 뺄 제외 패턴</label>
+          <textarea class="form-input mono" id="lb-rule-exclude" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="lb-setting-actions">
+        <button type="button" class="btn btn-primary sm" id="lb-rule-save">프로젝트 규칙 저장</button>
+        <span class="form-hint" id="lb-rule-message" role="status" aria-live="polite"></span>
+      </div>
+    </details>
+  </section>
+  <script th:src="@{/js/log-briefing.js}"></script>
+</th:block>
+</body></html>

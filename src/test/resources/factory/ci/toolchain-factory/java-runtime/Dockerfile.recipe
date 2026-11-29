@@ -1,0 +1,40 @@
+# 배포시스템 Java 실행 이미지 recipe (family=JAVA_RUNTIME, kind=RUNTIME). 승인된 JRE 또는 JDK 재료만으로 네트워크 없이 조립한다.
+# JAR 프로젝트가 빌드 이미지(Maven/Gradle, BUILD 슬롯)와 별도로 실행 이미지(RUNTIME 슬롯)를 함께 고를 수 있게 한다.
+#
+# 빌드 context(새 빈 디렉터리)에 jdk.tar.gz 한 개만 둔다(factory/build-toolchain.sh 가 SHA-256 확인 뒤 배치).
+# docker build --pull=false --network=none \
+#   --build-arg BASE_IMAGE=<내부 registry>/<base>@sha256:<digest> \
+#   --build-arg JDK_ARCHIVE_SHA256=<sha256> --build-arg JDK_VERSION=<java -version 의 정확한 값> \
+#   --build-arg TOOLCHAIN_SPEC_HASH=<배포시스템이 계산한 specHash> \
+#   -f recipes/java-runtime/Dockerfile.recipe -t <repository>:<tag> <context>
+# 업무 JAR·라이브러리는 이 이미지에 넣지 않는다(앱 이미지가 FROM 으로 이 이미지를 쓰고 /app/app.jar 만 더한다).
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG JDK_ARCHIVE_SHA256
+ARG JDK_VERSION
+ARG TOOLCHAIN_SPEC_HASH
+USER 0:0
+COPY jdk.tar.gz /var/tmp/toolchain/jdk.tar.gz
+RUN set -eu; \
+    for tool in groupadd useradd sha256sum install; do command -v "$tool" >/dev/null \
+      || { echo "base 이미지에 $tool 이 필요합니다(glibc Linux + shadow-utils/passwd + coreutils + GNU tar)." >&2; exit 1; }; done; \
+    printf '%s  /var/tmp/toolchain/jdk.tar.gz\n' "$JDK_ARCHIVE_SHA256" | sha256sum -c -; \
+    mkdir -p /opt/java; \
+    tar -xzf /var/tmp/toolchain/jdk.tar.gz -C /opt/java --strip-components=1 --no-same-owner; \
+    rm -rf /var/tmp/toolchain; \
+    chown -R 0:0 /opt/java; \
+    chmod -R u+rwX,go+rX,go-w /opt/java; \
+    groupadd --gid 10001 app; \
+    useradd --uid 10001 --gid 10001 --no-create-home --home-dir /app --shell /usr/sbin/nologin app; \
+    install -d -o 10001 -g 10001 -m 0755 /app
+ENV JAVA_HOME=/opt/java
+ENV PATH=/opt/java/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV LANG=C.UTF-8
+LABEL deploy.runtime.family="JAVA_RUNTIME" deploy.runtime.spec-hash="${TOOLCHAIN_SPEC_HASH}" \
+      deploy.runtime.java-version="${JDK_VERSION}"
+WORKDIR /app
+USER 10001:10001
+# 비root 확인과 정확한 Java 버전. 빌드 도구(javac)는 요구하지 않는다(JRE 재료도 허용).
+RUN set -eu; \
+    test "$(id -u)" = 10001; \
+    java -version 2>&1 | awk -v v="\"$JDK_VERSION\"" '($1=="openjdk"||$1=="java") && $2=="version" && $3==v {ok=1} END{exit ok?0:1}'

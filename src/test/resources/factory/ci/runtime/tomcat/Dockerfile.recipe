@@ -1,0 +1,81 @@
+# 배포시스템 Tomcat runtime recipe (spec 7.3, family=TOMCAT_RUNTIME). 승인된 재료만으로 네트워크 없이 조립한다.
+#
+# 빌드 context(새 빈 디렉터리)에 다음 4개 파일만 둔다:
+#   jre.tar.gz     승인된 Linux JRE/JDK archive (최상위 디렉터리 1개)
+#   tomcat.tar.gz  승인된 apache-tomcat-x.y.z archive (최상위 디렉터리 1개)
+#   server.xml, setenv.sh  이 디렉터리의 기본 설정 원본(config revision)
+# docker build --pull=false --network=none \
+#   --build-arg BASE_IMAGE=<내부 registry>/<base>@sha256:<digest> \
+#   --build-arg JRE_ARCHIVE_SHA256=<sha256> --build-arg TOMCAT_ARCHIVE_SHA256=<sha256> \
+#   --build-arg JRE_VERSION=<java -version 의 정확한 값, 예 1.8.0_512> --build-arg TOMCAT_VERSION=<예 9.0.124> \
+#   --build-arg RUNTIME_SPEC_HASH=<배포시스템이 계산한 specHash> \
+#   -f installer/ci/runtime/tomcat/Dockerfile.recipe -t <runtime repository>:<specHash 앞 12자리> <context>
+# 업무 라이브러리·WAR·벤더 파일·native 라이브러리는 이 이미지에 넣지 않는다(프로젝트 WAR 또는 배포 서버 읽기 전용 연결).
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG BASE_IMAGE
+ARG JRE_ARCHIVE_SHA256
+ARG TOMCAT_ARCHIVE_SHA256
+ARG JRE_VERSION
+ARG TOMCAT_VERSION
+ARG RUNTIME_SPEC_HASH
+USER 0:0
+COPY jre.tar.gz tomcat.tar.gz server.xml setenv.sh /opt/runtime-input/
+RUN set -eu; \
+    printf '%s' "$BASE_IMAGE" | grep -Eq '@sha256:[0-9a-f]{64}$'; \
+    printf '%s' "$RUNTIME_SPEC_HASH" | grep -Eq '^[0-9a-f]{64}$'; \
+    printf '%s' "$TOMCAT_VERSION" | grep -Eq '^(9\.0|10\.1|11\.0)\.[0-9]{1,3}$'; \
+    printf '%s' "$JRE_VERSION" | grep -Eq '^[A-Za-z0-9._+-]{1,64}$'; \
+    for tool in groupadd useradd sha256sum install; do command -v "$tool" >/dev/null \
+      || { echo "base 이미지에 $tool 이 필요합니다(glibc Linux + shadow-utils/passwd + coreutils + GNU tar)." >&2; exit 1; }; done; \
+    tar --version | grep -q 'GNU tar' || { echo 'base 이미지에 GNU tar 가 필요합니다(--strip-components, --no-same-owner).' >&2; exit 1; }; \
+    cd /opt/runtime-input; \
+    printf '%s  jre.tar.gz\n%s  tomcat.tar.gz\n' "$JRE_ARCHIVE_SHA256" "$TOMCAT_ARCHIVE_SHA256" | sha256sum -c -; \
+    mkdir -p /opt/java/jre /usr/local/tomcat; \
+    tar -xzf jre.tar.gz -C /opt/java/jre --strip-components=1 --no-same-owner; \
+    tar -xzf tomcat.tar.gz -C /usr/local/tomcat --strip-components=1 --no-same-owner; \
+    rm -rf /usr/local/tomcat/webapps /usr/local/tomcat/webapps.dist /usr/local/tomcat/native-jni-lib \
+           /usr/local/tomcat/logs /usr/local/tomcat/temp /usr/local/tomcat/work \
+           /usr/local/tomcat/conf/tomcat-users.xml /usr/local/tomcat/conf/tomcat-users.xsd \
+           /usr/local/tomcat/bin/*.bat /usr/local/tomcat/bin/*.tar.gz; \
+    install -m 0644 server.xml /usr/local/tomcat/conf/server.xml; \
+    install -m 0755 setenv.sh /usr/local/tomcat/bin/setenv.sh; \
+    groupadd --gid 10001 tomcat; \
+    useradd --uid 10001 --gid 10001 --no-create-home --home-dir /usr/local/tomcat --shell /usr/sbin/nologin tomcat; \
+    chown -R 0:0 /usr/local/tomcat /opt/java/jre; \
+    # 공식 Apache tar.gz 는 디렉터리 0750·파일 0640·conf 0600 이라 root 소유로 바꾸면 실행 계정이 읽지 못한다.
+    chmod -R u+rwX,go+rX,go-w /usr/local/tomcat /opt/java/jre; \
+    install -d -o 0 -g 0 -m 0755 /usr/local/tomcat/webapps /usr/local/tomcat/conf/Catalina/localhost; \
+    install -d -o 10001 -g 10001 -m 0750 /usr/local/tomcat/logs /usr/local/tomcat/temp /usr/local/tomcat/work \
+            /usr/local/tomcat/webapps-expanded; \
+    printf 'family=TOMCAT_RUNTIME\nspecHash=%s\nbaseImage=%s\njreVersion=%s\njreArchiveSha256=%s\ntomcatVersion=%s\ntomcatArchiveSha256=%s\n' \
+      "$RUNTIME_SPEC_HASH" "$BASE_IMAGE" "$JRE_VERSION" "$JRE_ARCHIVE_SHA256" "$TOMCAT_VERSION" "$TOMCAT_ARCHIVE_SHA256" \
+      > /usr/local/tomcat/RUNTIME-SPEC; \
+    rm -rf /opt/runtime-input
+ENV JAVA_HOME=/opt/java/jre \
+    CATALINA_HOME=/usr/local/tomcat \
+    CATALINA_BASE=/usr/local/tomcat \
+    PATH=/usr/local/tomcat/bin:/opt/java/jre/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LANG=C.UTF-8 \
+    TZ=Asia/Seoul \
+    DEPLOY_HTTP_PORT=8080
+LABEL deploy.runtime.family="TOMCAT_RUNTIME" deploy.runtime.spec-hash="${RUNTIME_SPEC_HASH}" \
+      deploy.runtime.tomcat-version="${TOMCAT_VERSION}" deploy.runtime.jre-version="${JRE_VERSION}"
+WORKDIR /usr/local/tomcat
+USER 10001:10001
+# 버전 probe: 정확한 JRE·Tomcat 버전, 비root, 기본 webapps 비어 있음, shutdown port 비활성, 설정 쓰기 불가.
+RUN set -eu; \
+    test "$(id -u)" = 10001; \
+    java -version 2>&1 | grep -F "\"$JRE_VERSION\""; \
+    catalina.sh version | grep -F "Apache Tomcat/$TOMCAT_VERSION"; \
+    test -z "$(ls -A /usr/local/tomcat/webapps)"; \
+    test -x /usr/local/tomcat/bin/catalina.sh && test -r /usr/local/tomcat/conf/web.xml \
+      && test -r /usr/local/tomcat/conf/logging.properties && test -r /usr/local/tomcat/lib/catalina.jar \
+      && head -c 4 /usr/local/tomcat/lib/catalina.jar >/dev/null && head -c 1 /usr/local/tomcat/conf/web.xml >/dev/null; \
+    grep -q '<Server port="-1"' /usr/local/tomcat/conf/server.xml; \
+    ! test -w /usr/local/tomcat/conf/server.xml; \
+    ! test -w /usr/local/tomcat/webapps; \
+    test -w /usr/local/tomcat/logs && test -w /usr/local/tomcat/temp && test -w /usr/local/tomcat/work \
+      && test -w /usr/local/tomcat/webapps-expanded && test -z "$(ls -A /usr/local/tomcat/webapps-expanded)"
+EXPOSE 8080
+CMD ["catalina.sh", "run"]

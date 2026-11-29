@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "format": "maven2",
+  "collectorVersion": "1.0.0",
+  "manifestHash": "cdd841c2951f8dc71b0aff64c4e307eceb9fc43eb78ab40573c896ee202119d0",
+  "reportHash": "1d6117241530cfc9814f6edd304f6fe7c2921eb0cab7b6f62b2e1a40257c0278",
+  "status": "COMPLETE",
+  "createdAt": "2026-11-21T10:06:38+00:00",
+  "sources": [
+    {
+      "label": "maven[0]",
+      "kind": "maven",
+      "layout": "maven-local-repository"
+    },
+    {
+      "label": "gradle[0]",
+      "kind": "gradle",
+      "layout": "gradle-modules-2-files-2.1"
+    }
+  ],
+  "limits": {
+    "maxFiles": 20000,
+    "maxTotalBytes": 10737418240,
+    "maxFileBytes": 2147483648
+  },
+  "counts": {
+    "files": 8,
+    "bytes": 8728,
+    "missingMetadata": 0,
+    "omissions": 2,
+    "blockingOmissions": 0,
+    "omissionsByReason": {
+      "CHECKSUM_SIDECAR": 1,
+      "LOCAL_RESOLVER_STATE": 1
+    },
+    "omissionsTruncated": false,
+    "unresolvedReferences": 0,
+    "unresolvedReferencesTruncated": false
+  },
+  "inventory": [
+    {
+      "path": "com/acme/lib-a/1.0.0/lib-a-1.0.0-sources.jar",
+      "size": 1037,
+      "sha256": "61bbcf984dc2096e7705c14258a28210a6936568db24c0c8ab310d1a27e1eb99",
+      "coordinates": {
+        "groupId": "com.acme",
+        "artifactId": "lib-a",
+        "version": "1.0.0",
+        "classifier": "sources",
+        "extension": "jar"
+      },
+      "role": "CLASSIFIED",
+      "origins": [
+        "maven"
+      ]
+    },
+    {
+      "path": "com/acme/lib-a/1.0.0/lib-a-1.0.0.jar",
+      "size": 2068,
+      "sha256": "b9e9e75339df06f2dc02f891ec842f19a8873627ef8b00b95bf57ac55bd44a6b",
+      "coordinates": {
+        "groupId": "com.acme",
+        "artifactId": "lib-a",
+        "version": "1.0.0",
+        "classifier": "",
+        "extension": "jar"
+      },
+      "role": "ARTIFACT",
+      "origins": [
+        "maven"
+      ]
+    },
+    {
+      "path": "com/acme/lib-a/1.0.0/lib-a-1.0.0.pom",
+      "size": 315,
+      "sha256": "524e649dbec3d6e4b609df5f29cf39d0c13c8e5cb19dbc8e9393b09cbf5b3b84",
+      "coordinates": {
+        "groupId": "com.acme",
+        "artifactId": "lib-a",
+        "version": "1.0.0",
+        "classifier": "",
+        "extension": "pom"
+      },
+      "role": "POM",
+      "origins": [
+        "maven"
+      ]
+    },
+    {
+      "path": "com/acme/parent/1.0.0/parent-1.0.0.pom",
+      "size": 243,
+      "sha256": "b378a180120c8ff573c8c9aca3dbbcc6a287179bae1cb8411a80c476529dc61f",
+      "coordinates": {
+        "groupId": "com.acme",
+        "artifactId": "parent",
+        "version": "1.0.0",
+        "classifier": "",
+        "extension": "pom"
+      },
+      "role": "POM",
+      "origins": [
+        "maven"
+      ]
+    },
+    {
+      "path": "io/sample/gmod/3.0/gmod-3.0.jar",
+      "size": 529,
+      "sha256": "a36a4245e99e82aa88c1386dcab8d430ee7ef3e021bf2a6e0467c0a8003dbbef",
+      "coordinates": {
+        "groupId": "io.sample",
+        "artifactId": "gmod",
+        "version": "3.0",
+        "classifier": "",
+        "extension": "jar"
+      },
+      "role": "ARTIFACT",
+      "origins": [
+        "gradle"
+      ]
+    },
+    {
+      "path": "io/sample/gmod/3.0/gmod-3.0.pom",
+      "size": 214,
+      "sha256": "19c78028927175b4ff4be22931479cc7257cba8f44a4c55b56cbf5ff35ca20d3",
+      "coordinates": {
+        "groupId": "io.sample",
+        "artifactId": "gmod",
+        "version": "3.0",
+        "classifier": "",
+        "extension": "pom"
+      },
+      "role": "POM",
+      "origins": [
+        "gradle"
+      ]
+    },
+    {
+      "path": "org/example/util/2.1/util-2.1.jar",
+      "size": 4106,
+      "sha256": "b13230c417ba32956ded659fff6385be08d83cb925e17c2e8caa08204bd3e784",
+      "coordinates": {
+        "groupId": "org.example",
+        "artifactId": "util",
+        "version": "2.1",
+        "classifier": "",
+        "extension": "jar"
+      },
+      "role": "ARTIFACT",
+      "origins": [
+        "maven"
+      ]
+    },
+    {
+      "path": "org/example/util/2.1/util-2.1.pom",
+      "size": 216,
+      "sha256": "607436d42378a02ee29cc0ca6f028fe3a8ebab8fdd96860a42246804352e67f4",
+      "coordinates": {
+        "groupId": "org.example",
+        "artifactId": "util",
+        "version": "2.1",
+        "classifier": "",
+        "extension": "pom"
+      },
+      "role": "POM",
+      "origins": [
+        "maven"
+      ]
+    }
+  ],
+  "missingMetadata": [],
+  "omissions": [
+    {
+      "source": "maven[0]",
+      "origin": "maven",
+      "path": "com/acme/lib-a/1.0.0/_remote.repositories",
+      "reason": "LOCAL_RESOLVER_STATE",
+      "blocking": false,
+      "detail": "로컬 Maven 해석 상태 파일"
+    },
+    {
+      "source": "maven[0]",
+      "origin": "maven",
+      "path": "com/acme/lib-a/1.0.0/lib-a-1.0.0.jar.sha1",
+      "reason": "CHECKSUM_SIDECAR",
+      "blocking": false,
+      "detail": "checksum sidecar 는 확인 후 서버가 다시 생성합니다"
+    }
+  ],
+  "unresolvedReferences": [],
+  "warnings": []
+}

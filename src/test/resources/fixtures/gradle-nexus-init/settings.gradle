@@ -1,0 +1,9 @@
+// 외부 저장소만 적힌 일반 Gradle 프로젝트. 배포시스템 init script가 모두 내부 Nexus로 바꿔야 빌드된다.
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        mavenCentral()
+        maven { name = 'deployNexus'; url = 'https://repo.example.invalid/maven2/' }
+    }
+}
+rootProject.name = 'gradle-nexus-init-fixture'

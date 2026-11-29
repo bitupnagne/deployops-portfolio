@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  배포시스템 Tomcat runtime 기본 설정 (config revision 에 포함, Tomcat 9.0 / 10.1 공용).
+  - shutdown port 비활성(-1), manager/examples/docs/ROOT 기본 앱 없음, 사용자 DB(tomcat-users) 없음.
+  - HTTP 포트는 setenv.sh 가 DEPLOY_HTTP_PORT(기본 8080)로 넘기는 시스템 속성 deploy.http.port.
+  - WAR 는 이미지의 webapps/ 에 읽기 전용으로 두고, 앱 이미지가 만든 context 설명자(conf/Catalina/localhost)가
+    그 WAR 를 가리킨다. 실행 시 쓰기 가능한 webapps-expanded/ 로 풀어 기존 WAS 처럼 펼친 상태로 실행한다
+    (풀지 않은 WAR 는 큰 WAR 의 annotation 검사가 수 분 걸린다). 이미지 파일시스템은 읽기 전용으로 둘 수 있다.
+  - appBase(webapps-expanded) 안의 디렉터리·WAR 는 직접 배포하지 않는다(deployIgnore). 설명자가 가리킨 WAR 만 배포한다.
+  - 오류 화면에 서버 버전·스택을 보이지 않는다.
+-->
+<Server port="-1" shutdown="SHUTDOWN">
+  <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+  <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+  <Service name="Catalina">
+    <Connector port="${deploy.http.port}" protocol="HTTP/1.1" connectionTimeout="20000"
+               URIEncoding="UTF-8" xpoweredBy="false" />
+    <Engine name="Catalina" defaultHost="localhost">
+      <Host name="localhost" appBase="webapps-expanded" unpackWARs="true" autoDeploy="false"
+            deployOnStartup="true" deployXML="false" deployIgnore=".*">
+        <Valve className="org.apache.catalina.valves.ErrorReportValve" showReport="false" showServerInfo="false" />
+      </Host>
+    </Engine>
+  </Service>
+</Server>

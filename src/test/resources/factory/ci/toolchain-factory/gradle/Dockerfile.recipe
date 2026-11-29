@@ -1,0 +1,62 @@
+# 배포시스템 Gradle + JDK 빌드 환경 recipe (spec 7.1·7.2, family=GRADLE, kind=BUILD). 승인된 재료만으로 네트워크 없이 조립한다.
+#
+# 빌드 context(새 빈 디렉터리)에 다음 2개 파일만 둔다(factory/build-toolchain.sh 가 SHA-256 확인 뒤 배치):
+#   jdk.tar.gz     승인된 Linux JDK archive (최상위 디렉터리 1개). Gradle 을 실행하는 JVM 이다(앱 target JDK 와 별개).
+#   tool.archive   승인된 gradle-x.y-bin.zip 또는 .tar.gz (최상위 디렉터리 1개)
+# docker build --pull=false --network=none \
+#   --build-arg BASE_IMAGE=<내부 registry>/<base>@sha256:<digest> \
+#   --build-arg JDK_ARCHIVE_SHA256=<sha256> --build-arg TOOL_ARCHIVE_SHA256=<sha256> \
+#   --build-arg JDK_VERSION=<java -version 의 정확한 값> --build-arg TOOL_VERSION=<예 8.5> \
+#   --build-arg TOOLCHAIN_SPEC_HASH=<배포시스템이 계산한 specHash> -f Dockerfile.recipe -t <repo>:<tag> <context>
+# 라이브러리(.gradle 캐시)는 이미지에 굽지 않는다(내부 Nexus Maven 저장소 + CI 캐시).
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG BASE_IMAGE
+ARG JDK_ARCHIVE_SHA256
+ARG TOOL_ARCHIVE_SHA256
+ARG JDK_VERSION
+ARG TOOL_VERSION
+ARG TOOLCHAIN_SPEC_HASH
+USER 0:0
+COPY jdk.tar.gz tool.archive /opt/toolchain-input/
+RUN set -eu; \
+    printf '%s' "$BASE_IMAGE" | grep -Eq '@sha256:[0-9a-f]{64}$'; \
+    printf '%s' "$TOOLCHAIN_SPEC_HASH" | grep -Eq '^[0-9a-f]{64}$'; \
+    printf '%s' "$JDK_VERSION" | grep -Eq '^[A-Za-z0-9._+-]{1,64}$'; \
+    printf '%s' "$TOOL_VERSION" | grep -Eq '^[0-9]{1,2}\.[0-9]{1,2}(\.[0-9]{1,2})?$'; \
+    for tool in sha256sum tar gzip find sort head; do command -v "$tool" >/dev/null \
+      || { echo "base 이미지에 $tool 이 필요합니다(glibc Linux + coreutils + GNU tar)." >&2; exit 1; }; done; \
+    tar --version | grep -q 'GNU tar' || { echo 'base 이미지에 GNU tar 가 필요합니다.' >&2; exit 1; }; \
+    cd /opt/toolchain-input; \
+    printf '%s  jdk.tar.gz\n%s  tool.archive\n' "$JDK_ARCHIVE_SHA256" "$TOOL_ARCHIVE_SHA256" | sha256sum -c -; \
+    mkdir -p /opt/java/jdk /opt/gradle /opt/toolchain-input/unpack; \
+    tar -xzf jdk.tar.gz -C /opt/java/jdk --strip-components=1 --no-same-owner; \
+    if [ "$(head -c 2 tool.archive)" = "PK" ]; then \
+      (cd /opt/toolchain-input/unpack && /opt/java/jdk/bin/jar xf /opt/toolchain-input/tool.archive); \
+    else \
+      tar -xzf tool.archive -C /opt/toolchain-input/unpack --no-same-owner; \
+    fi; \
+    test "$(find /opt/toolchain-input/unpack -mindepth 1 -maxdepth 1 | wc -l)" = 1 \
+      || { echo '도구 archive 의 최상위 디렉터리는 1개여야 합니다.' >&2; exit 1; }; \
+    cp -a /opt/toolchain-input/unpack/*/. /opt/gradle/; \
+    rm -rf /opt/gradle/bin/*.bat; \
+    chown -R 0:0 /opt/java/jdk /opt/gradle; \
+    chmod -R u+rwX,go+rX,go-w /opt/java/jdk /opt/gradle; \
+    chmod 0755 /opt/gradle/bin/gradle; \
+    mkdir -p /opt/toolchain; \
+    printf 'family=GRADLE\nspecHash=%s\nbaseImage=%s\njdkVersion=%s\njdkArchiveSha256=%s\ntoolVersion=%s\ntoolArchiveSha256=%s\n' \
+      "$TOOLCHAIN_SPEC_HASH" "$BASE_IMAGE" "$JDK_VERSION" "$JDK_ARCHIVE_SHA256" "$TOOL_VERSION" "$TOOL_ARCHIVE_SHA256" \
+      > /opt/toolchain/TOOLCHAIN-SPEC; \
+    rm -rf /opt/toolchain-input
+ENV JAVA_HOME=/opt/java/jdk \
+    GRADLE_HOME=/opt/gradle \
+    PATH=/opt/gradle/bin:/opt/java/jdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LANG=C.UTF-8
+LABEL deploy.toolchain.family="GRADLE" deploy.toolchain.kind="BUILD" deploy.toolchain.spec-hash="${TOOLCHAIN_SPEC_HASH}" \
+      deploy.toolchain.jdk-version="${JDK_VERSION}" deploy.toolchain.tool-version="${TOOL_VERSION}"
+# 버전 probe: 정확한 JDK·Gradle 버전(daemon 없이, 임시 GRADLE_USER_HOME), CI 의존성 캐시 키 계산에 쓰는 기본 도구.
+RUN set -eu; \
+    java -version 2>&1 | awk -v v="\"$JDK_VERSION\"" '($1=="openjdk"||$1=="java") && $2=="version" && $3==v {ok=1} END{exit ok?0:1}'; \
+    GRADLE_USER_HOME=/tmp/gradle-probe gradle --version --no-daemon | grep -Fx "Gradle $TOOL_VERSION"; \
+    rm -rf /tmp/gradle-probe /root/.gradle; \
+    for tool in sh sha256sum find sort tr cut; do command -v "$tool" >/dev/null; done

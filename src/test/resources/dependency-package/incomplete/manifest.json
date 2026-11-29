@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "format": "maven2",
+  "collectorVersion": "1.0.0",
+  "manifestHash": "7fdd17d61f27378c5fb90c95be9dcc9ae12fdd7f2fdbb11a05bc6e89d0dc0536",
+  "reportHash": "64618019cd183231b887aafd0fb690a2d16b9f7c4976f8ab081d67b74d61ac93",
+  "status": "INCOMPLETE",
+  "createdAt": "2026-11-21T10:06:40+00:00",
+  "sources": [
+    {
+      "label": "maven[0]",
+      "kind": "maven",
+      "layout": "maven-local-repository"
+    }
+  ],
+  "limits": {
+    "maxFiles": 20000,
+    "maxTotalBytes": 10737418240,
+    "maxFileBytes": 2147483648
+  },
+  "counts": {
+    "files": 2,
+    "bytes": 528,
+    "missingMetadata": 1,
+    "omissions": 0,
+    "blockingOmissions": 0,
+    "omissionsByReason": {},
+    "omissionsTruncated": false,
+    "unresolvedReferences": 0,
+    "unresolvedReferencesTruncated": false
+  },
+  "inventory": [
+    {
+      "path": "net/jaronly/ok/1.0/ok-1.0.pom",
+      "size": 214,
+      "sha256": "58652fd9fa3b0dbd43eaabdb14292b2140d53ac8c69b783f9e9493d00a1063a3",
+      "coordinates": {
+        "groupId": "net.jaronly",
+        "artifactId": "ok",
+        "version": "1.0",
+        "classifier": "",
+        "extension": "pom"
+      },
+      "role": "POM",
+      "origins": [
+        "maven"
+      ]
+    },
+    {
+      "path": "net/jaronly/thing/0.9/thing-0.9.jar",
+      "size": 314,
+      "sha256": "210356dcf97d854a3999b752db2de0f8825d916bdee6221540f5643f9ebc7639",
+      "coordinates": {
+        "groupId": "net.jaronly",
+        "artifactId": "thing",
+        "version": "0.9",
+        "classifier": "",
+        "extension": "jar"
+      },
+      "role": "ARTIFACT",
+      "origins": [
+        "maven"
+      ]
+    }
+  ],
+  "missingMetadata": [
+    {
+      "code": "MISSING_POM",
+      "coordinates": {
+        "groupId": "net.jaronly",
+        "artifactId": "thing",
+        "version": "0.9"
+      },
+      "directory": "net/jaronly/thing/0.9",
+      "files": [
+        "net/jaronly/thing/0.9/thing-0.9.jar"
+      ],
+      "detail": "원본 POM 없이 파일만 있습니다(JAR-only). 빈 POM 을 만들지 않습니다"
+    }
+  ],
+  "omissions": [],
+  "unresolvedReferences": [],
+  "warnings": []
+}
